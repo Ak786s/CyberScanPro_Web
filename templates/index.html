@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ThreatScope | Web & port scanner Tool</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #020617 0%, #020617 40%, #000 100%);
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            padding: 25px 40px;
+            background: linear-gradient(90deg, #020617, #020617, #020617);
+            border-bottom: 1px solid #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header h1 {
+            color: #22d3ee;
+            font-size: 26px;
+            letter-spacing: 1px;
+        }
+
+        header span {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        /* Card */
+        .card {
+            background: linear-gradient(180deg, #020617, #020617);
+            border: 1px solid #0f172a;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.05);
+            transition: 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 0 35px rgba(34, 211, 238, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .card h2 {
+            color: #22d3ee;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        /* Inputs */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            color: #94a3b8;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 14px;
+            background: #020617;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            color: #e5e7eb;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: #22d3ee;
+            box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.3);
+        }
+
+        /* Button */
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(90deg, #06b6d4, #22d3ee);
+            border: none;
+            border-radius: 12px;
+            color: #020617;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.4);
+        }
+
+        /* Output */
+        .output-box {
+            background: #000;
+            border: 1px solid #0f172a;
+            border-radius: 16px;
+            padding: 20px;
+            height: 400px;
+            overflow-y: auto;
+            color: #22c55e;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        /* Responsive */
+        @media(max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>ThreatScope </h1>
+    <span>Professional Web & Port Scanning Platform</span>
+</header>
+
+<div class="container">
+    <div class="grid">
+
+        <!-- Scan Panel -->
+        <div class="card">
+            <h2>Target Configuration</h2>
+
+            <div class="form-group">
+                <label>Target IP / Domain</label>
+                <input type="text" id="target" placeholder="e.g. example.com or 192.168.1.1">
+            </div>
+
+            <div class="form-group">
+                <label>Start Port</label>
+                <input type="number" id="start_port" placeholder="e.g. 1">
+            </div>
+
+            <div class="form-group">
+                <label>End Port</label>
+                <input type="number" id="end_port" placeholder="e.g. 1024">
+            </div>
+
+            <button class="btn" onclick="startScan()">🚀 Start Scan</button>
+        </div>
+
+        <!-- Output Panel -->
+        <div class="card">
+            <h2>Scan Results</h2>
+            <div id="output" class="output-box">
+Waiting for scan...
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<footer>
+    © 2026 ThreatScope | Developed by Amir Mulla for Educational & Security Research Purpose
+</footer>
+
+<script>
+function startScan() {
+    const target = document.getElementById("target").value;
+    const start_port = document.getElementById("start_port").value;
+    const end_port = document.getElementById("end_port").value;
+
+    if (!target || !start_port || !end_port) {
+        alert("Please fill all fields");
+        return;
+    }
+
+    const outputBox = document.getElementById("output");
+    outputBox.textContent = "🔍 Initializing scan...\nPlease wait...\n";
+
+    fetch("/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            target: target,
+            start_port: start_port,
+            end_port: end_port
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            outputBox.textContent = "❌ Error: " + data.error;
+            return;
+        }
+
+        let output = "";
+        output += "Target       : " + data.target + "\n";
+        output += "IP Address   : " + data.ip + "\n";
+        output += "Reachable    : " + (data.reachable ? "✅ Yes" : "❌ No") + "\n";
+        output += "OS Detected  : " + data.os + "\n";
+        output += "Risk Level   : " + data.risk + "\n";
+        if(data.note) output += "Note         : " + data.note + "\n";
+        output += "----------------------------------------\n";
+        output += "OPEN PORTS\n";
+        output += "----------------------------------------\n";
+
+        if (data.open_ports.length === 0) {
+            output += "No open ports detected.\n";
+        } else {
+            data.open_ports.forEach(p => {
+                output += `Port ${p.port} → ${p.service}`;
+                if(p.banner) output += ` | Banner: ${p.banner}`;
+                if(p.version_status) output += ` | Version: ${p.version_status}`;
+                output += "\n";
+            });
+        }
+
+        outputBox.textContent = output;
+    })
+    .catch(err => {
+        outputBox.textContent = "❌ Request failed: " + err;
+    });
+}
+</script>
+
+</body>
+</html>
+
