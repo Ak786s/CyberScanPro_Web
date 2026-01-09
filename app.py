@@ -23,14 +23,12 @@ LATEST_VERSIONS = {
     "postgres": "15"
 }
 
-
 # ===============================
 # Utility Functions
 # ===============================
 
 def is_ip_address(target):
     return re.match(r"^\d{1,3}(\.\d{1,3}){3}$", target) is not None
-
 
 def detect_target_type(target, open_ports):
     if not is_ip_address(target):
@@ -47,14 +45,12 @@ def detect_target_type(target, open_ports):
 
     return "Network Device / Unknown"
 
-
 # ===============================
 # Home Page
 # ===============================
 @app.route("/")
 def index():
     return render_template("index.html")
-
 
 # ===============================
 # Scan API
@@ -127,18 +123,20 @@ def scan():
     result["open_ports"] = open_ports
     return jsonify(result)
 
-
 # ===============================
 # Ping
 # ===============================
 def ping_target(ip):
     try:
         param = "-n" if platform.system().lower() == "windows" else "-c"
-        res = subprocess.run(["ping", param, "1", ip], capture_output=True)
+        res = subprocess.run(
+            ["ping", param, "1", ip],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
         return res.returncode == 0
     except:
         return False
-
 
 # ===============================
 # OS Detection (TTL Based)
@@ -146,25 +144,24 @@ def ping_target(ip):
 def detect_os(ip):
     try:
         param = "-n" if platform.system().lower() == "windows" else "-c"
-        res = subprocess.run(["ping", param, "1", ip], capture_output=True, text=True)
+        res = subprocess.run(
+            ["ping", param, "1", ip],
+            capture_output=True,
+            text=True
+        )
 
-        ttl = None
-        for line in res.stdout.split("\n"):
-            if "ttl=" in line.lower():
-                ttl = int(line.lower().split("ttl=")[-1].split()[0])
-                break
+        output = res.stdout.lower()
 
-        if ttl:
-            if ttl >= 128:
-                return "Windows"
-            elif ttl >= 64:
-                return "Linux / Unix"
-            else:
-                return "Network Device"
-        return "Unknown"
+        if "ttl=128" in output or "ttl=127" in output:
+            return "Windows"
+        elif "ttl=64" in output or "ttl=63" in output:
+            return "Linux / Unix"
+        elif "ttl=255" in output:
+            return "Network Device / Router"
+        else:
+            return "Unknown (TTL Hidden or Filtered)"
     except:
         return "Unknown"
-
 
 # ===============================
 # Port Scan
@@ -191,7 +188,6 @@ def scan_port(ip, port):
         pass
     return None
 
-
 # ===============================
 # Banner Grabbing
 # ===============================
@@ -200,13 +196,17 @@ def banner_grab(ip, port):
         sock = socket.socket()
         sock.settimeout(2)
         sock.connect((ip, port))
-        sock.send(b"HEAD / HTTP/1.0\r\n\r\n")
+
+        # Only send HTTP request to web ports
+        if port in [80, 8080, 443]:
+            sock.send(b"HEAD / HTTP/1.0\r\n\r\n")
+
         banner = sock.recv(1024).decode(errors="ignore").strip()
         sock.close()
+
         return banner if banner else "No Banner"
     except:
         return "No Banner"
-
 
 # ===============================
 # Version Analysis + Suggestion
@@ -221,7 +221,7 @@ def analyze_version(banner):
                 try:
                     current_major = version.split('.')[0]
                     latest_major = latest.split('.')[0]
-                    if current_major < latest_major:
+                    if int(current_major) < int(latest_major):
                         return f"Outdated – Upgrade to {service.upper()} {latest}.x recommended"
                     else:
                         return "Up to Date"
@@ -229,11 +229,8 @@ def analyze_version(banner):
                     pass
     return "Unknown Version"
 
-
 # ===============================
 # Run App
 # ===============================
 if __name__ == "__main__":
     app.run(debug=True)
-
-    
